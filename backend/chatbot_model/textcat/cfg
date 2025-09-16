@@ -1,0 +1,13 @@
+{
+  "labels":[
+    "savings",
+    "budgeting",
+    "investments",
+    "loans",
+    "student_finance",
+    "nairobi_life",
+    "savings_goal"
+  ],
+  "threshold":0.5,
+  "positive_label":null
+}

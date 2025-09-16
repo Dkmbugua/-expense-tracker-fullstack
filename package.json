@@ -1,0 +1,21 @@
+{
+  "name": "expense-tracker-fullstack",
+  "version": "1.0.0",
+  "description": "Full stack expense tracker with Flask backend and React frontend",
+  "scripts": {
+    "start": "./start.sh",
+    "stop": "./stop.sh",
+    "dev": "./start.sh",
+    "build": "cd frontend && npm run build",
+    "install-all": "cd backend && pip install -r requirements.txt && cd ../frontend && npm install",
+    "backend": "cd backend && python run.py",
+    "frontend": "cd frontend && npm start"
+  },
+  "keywords": ["expense-tracker", "flask", "react", "fullstack", "ai"],
+  "author": "Your Name",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourusername/expense-tracker-fullstack.git"
+  }
+}

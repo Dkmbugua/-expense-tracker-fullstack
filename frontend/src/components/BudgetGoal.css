@@ -1,0 +1,136 @@
+/* 🔹 Premium Budget Goal UI */
+.budget-container {
+  background: linear-gradient(135deg, #e3f2fd, #d4edda); /* Smooth gradient */
+  padding: 30px;
+  border-radius: 12px;
+  text-align: center;
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+  border: 3px solid #28a745;
+  max-width: 550px;
+  margin: auto;
+  transition: 0.3s ease-in-out;
+}
+
+/* Header Styles */
+.budget-container h3 {
+  color: #155724;
+  font-size: 24px;
+  font-weight: bold;
+  margin-bottom: 20px;
+}
+
+/* Styled Input Fields */
+.budget-input {
+  width: 95%;
+  padding: 12px;
+  margin: 10px 0;
+  border: 2px solid #28a745;
+  border-radius: 8px;
+  font-size: 16px;
+  transition: 0.3s ease-in-out;
+  background: #fff;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.05);
+}
+
+.budget-input:focus {
+  outline: none;
+  border-color: #218838;
+  box-shadow: 0 0 8px rgba(33, 136, 56, 0.4);
+}
+
+/* Dropdown Selection */
+.select-container {
+  display: flex;
+  justify-content: space-between;
+  margin: 10px 0;
+}
+
+.select-container select {
+  flex: 1;
+  margin: 0 5px;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 15px;
+  border: 2px solid #28a745;
+  background: #f8f9fa;
+  transition: 0.3s ease-in-out;
+}
+
+.select-container select:focus {
+  border-color: #218838;
+  box-shadow: 0 0 5px rgba(33, 136, 56, 0.5);
+}
+
+/* 🔹 Buttons */
+.budget-button, .ai-button {
+  background: linear-gradient(135deg, #28a745, #218838);
+  color: white;
+  padding: 12px 20px;
+  border: none;
+  border-radius: 8px;
+  font-size: 18px;
+  cursor: pointer;
+  transition: all 0.3s ease-in-out;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  font-weight: bold;
+}
+
+.budget-button:hover, .ai-button:hover {
+  background: linear-gradient(135deg, #218838, #1e7e34);
+  transform: scale(1.05);
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2);
+}
+
+/* 🔹 Budget Goal Display */
+.goal-display {
+  background: #f4f9f4;
+  padding: 20px;
+  border-radius: 10px;
+  margin-top: 15px;
+  text-align: left;
+  border-left: 5px solid #28a745;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+}
+
+.goal-display h4 {
+  color: #155724;
+  font-size: 20px;
+  margin-bottom: 8px;
+  font-weight: bold;
+}
+
+.goal-display p {
+  color: #1e7e34;
+  font-size: 18px;
+  margin: 6px 0;
+  font-weight: bold;
+}
+
+/* 🔹 Interactive Features */
+.budget-container:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
+}
+
+/* Responsive Design */
+@media (max-width: 600px) {
+  .budget-container {
+    padding: 20px;
+  }
+
+  .budget-input {
+    width: 100%;
+  }
+
+  .select-container {
+    flex-direction: column;
+  }
+
+  .select-container select {
+    margin-bottom: 10px;
+  }
+
+  .budget-button {
+    width: 100%;
+  }
+}
