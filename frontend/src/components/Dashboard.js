@@ -3,11 +3,31 @@ import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import ExpensesChart from "./ExpensesChart";
 import EditTransaction from "./EditTransaction";
+// Lucide React icons for modern UI
+import { 
+  Plus as PlusIcon, 
+  DollarSign as DollarSignIcon, 
+  FileText as FileTextIcon, 
+  Calendar as CalendarIcon, 
+  TrendingDown as TrendingDownIcon, 
+  TrendingUp as TrendingUpIcon,
+  Coffee,
+  Car,
+  Home,
+  ShoppingBag,
+  Heart,
+  BookOpen,
+  Gamepad2,
+  Gift,
+  MoreHorizontal,
+  Wallet
+} from 'lucide-react';
+
+// Keep some Font Awesome icons for existing features
 import {
   FaMoneyBill,
   FaWallet,
   FaChartLine,
-  FaPlus,
   FaTrash,
   FaFileInvoice,
   FaEdit,
@@ -20,29 +40,42 @@ const Dashboard = () => {
   const [expenses, setExpenses] = useState([]);
   const [incomes, setIncomes] = useState([]);
 
-  // Predefined categories
-  const expenseCategories = [
-    'Food & Dining', 'Transportation', 'Shopping', 'Entertainment', 
-    'Bills & Utilities', 'Healthcare', 'Education', 'Travel', 
-    'Housing', 'Personal Care', 'Business', 'Other'
-  ];
-
-  const incomeCategories = [
-    'Salary', 'Freelance', 'Business', 'Investments', 
-    'Rental Income', 'Bonus', 'Gifts', 'Allowance', 'Other'
-  ];
+  // Category data with Lucide icons
+  const categories = {
+    expense: [
+      { id: 'food', label: 'Food & Dining', icon: Coffee, color: '#ef4444' },
+      { id: 'transport', label: 'Transportation', icon: Car, color: '#3b82f6' },
+      { id: 'housing', label: 'Housing', icon: Home, color: '#10b981' },
+      { id: 'shopping', label: 'Shopping', icon: ShoppingBag, color: '#f59e0b' },
+      { id: 'healthcare', label: 'Healthcare', icon: Heart, color: '#ec4899' },
+      { id: 'education', label: 'Education', icon: BookOpen, color: '#8b5cf6' },
+      { id: 'entertainment', label: 'Entertainment', icon: Gamepad2, color: '#06b6d4' },
+      { id: 'gifts', label: 'Gifts', icon: Gift, color: '#84cc16' },
+      { id: 'other', label: 'Other', icon: MoreHorizontal, color: '#6b7280' }
+    ],
+    income: [
+      { id: 'salary', label: 'Salary', icon: Wallet, color: '#10b981' },
+      { id: 'freelance', label: 'Freelance', icon: FileTextIcon, color: '#3b82f6' },
+      { id: 'investment', label: 'Investment', icon: TrendingUpIcon, color: '#f59e0b' },
+      { id: 'other', label: 'Other Income', icon: MoreHorizontal, color: '#6b7280' }
+    ]
+  };
   const [totalIncome, setTotalIncome] = useState(0);
   const [totalExpense, setTotalExpense] = useState(0);
   const [balance, setBalance] = useState(0);
-  const [category, setCategory] = useState("");
-  const [customCategory, setCustomCategory] = useState("");
-  const [showCustomCategory, setShowCustomCategory] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState("");
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
+  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [transactionType, setTransactionType] = useState("expense");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState(null);
   const [aiResponse, setAiResponse] = useState(null);
   const [loading, setLoading] = useState(false);
+
+  // Computed values
+  const currentCategories = categories[transactionType];
+  const selectedCategoryData = currentCategories.find(cat => cat.id === selectedCategory);
 
   const fetchData = useCallback(async () => {
     try {
@@ -99,8 +132,8 @@ const Dashboard = () => {
     setBalance(incomeTotal - expenseTotal);
   };
 
-  const addTransaction = async () => {
-    if (!category.trim() || !amount || isNaN(parseFloat(amount))) {
+  const handleSubmit = async () => {
+    if (!selectedCategory || !amount || isNaN(parseFloat(amount))) {
       return alert("Valid category and numeric amount are required");
     }
 
@@ -111,11 +144,14 @@ const Dashboard = () => {
       return;
     }
 
+    setIsSubmitting(true);
+
+    const categoryLabel = selectedCategoryData?.label || selectedCategory;
     const newTransaction = {
-      category: category.trim(),
+      category: categoryLabel,
       amount: parseFloat(amount),
       description: description.trim(),
-      date: new Date().toISOString(),
+      date: date ? new Date(date).toISOString() : new Date().toISOString(),
     };
 
     console.log("Adding transaction:", transactionType, newTransaction);
@@ -130,11 +166,11 @@ const Dashboard = () => {
 
       console.log("Transaction added successfully:", result);
 
-      setCategory("");
-      setCustomCategory("");
-      setShowCustomCategory(false);
+      // Reset form
+      setSelectedCategory("");
       setAmount("");
       setDescription("");
+      setDate(new Date().toISOString().split('T')[0]);
       fetchData();
     } catch (error) {
       console.error("Error adding transaction:", error);
@@ -145,6 +181,8 @@ const Dashboard = () => {
       } else {
         alert("Failed to add transaction. Please try again.");
       }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -210,86 +248,169 @@ const Dashboard = () => {
         </div>
       </div>
 
-      <div className="add-transaction">
-        <h2>
-          <FaPlus /> Add Transaction
-        </h2>
-        <div className="input-group">
-          <div className="form-field">
-            <select onChange={(e) => setTransactionType(e.target.value)} value={transactionType}>
-              <option value="expense">Expense</option>
-              <option value="income">Income</option>
-            </select>
+      <div className="modern-transaction-container">
+        {/* Header Section */}
+        <div className="transaction-header">
+          <div className="header-icon-wrapper">
+            <PlusIcon className="header-icon" />
           </div>
-          
-          <div className="form-field category-wrapper">
-            {!showCustomCategory ? (
-              <select 
-                value={category} 
-                onChange={(e) => {
-                  const value = e.target.value;
-                  if (value === 'custom') {
-                    setShowCustomCategory(true);
-                    setCategory('');
-                  } else {
-                    setShowCustomCategory(false);
-                    setCategory(value);
-                  }
-                }}
-              >
-                <option value="">Select Category</option>
-                {(transactionType === 'expense' ? expenseCategories : incomeCategories).map((cat) => (
-                  <option key={cat} value={cat}>{cat}</option>
-                ))}
-                <option value="custom">+ Add Custom Category</option>
-              </select>
-            ) : (
-              <div style={{display: 'flex', flexDirection: 'column', gap: '5px'}}>
-                <input 
-                  type="text" 
-                  placeholder="Enter custom category" 
-                  value={customCategory}
-                  onChange={(e) => {
-                    setCustomCategory(e.target.value);
-                    setCategory(e.target.value);
-                  }}
-                />
-                <button 
-                  type="button"
-                  style={{
-                    fontSize: '0.8rem', 
-                    padding: '4px 8px', 
-                    background: 'transparent', 
-                    border: '1px solid #ccc',
-                    borderRadius: '4px',
-                    cursor: 'pointer'
-                  }}
-                  onClick={() => {
-                    setShowCustomCategory(false);
-                    setCategory('');
-                    setCustomCategory('');
-                  }}
-                >
-                  Back to Categories
-                </button>
-              </div>
-            )}
-          </div>
-          
-          <div className="form-field">
-            <input type="number" placeholder="Amount" value={amount} onChange={(e) => setAmount(e.target.value)} />
-          </div>
-          
-          <div className="form-field">
-            <input type="text" placeholder="Description" value={description} onChange={(e) => setDescription(e.target.value)} />
-          </div>
-          
-          <div className="form-field">
-            <button className="btn btn-primary" onClick={addTransaction}>
-              <FaPlus /> Add Transaction
-            </button>
-          </div>
+          <h2 className="header-title">Add Transaction</h2>
+          <p className="header-subtitle">Track your expenses and income effortlessly</p>
         </div>
+
+        {/* Main Form Card */}
+        <div className="form-card">
+          {/* Transaction Type Toggle */}
+          <div className="form-section">
+            <label className="form-label">Transaction Type</label>
+            <div className="type-toggle-container">
+              <button 
+                type="button"
+                className={`type-toggle-btn ${transactionType === 'expense' ? 'active expense' : ''}`}
+                onClick={() => setTransactionType('expense')}
+              >
+                <TrendingDownIcon className="toggle-icon" />
+                <span>Expense</span>
+              </button>
+              <button 
+                type="button"
+                className={`type-toggle-btn ${transactionType === 'income' ? 'active income' : ''}`}
+                onClick={() => setTransactionType('income')}
+              >
+                <TrendingUpIcon className="toggle-icon" />
+                <span>Income</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Category Grid Selection */}
+          <div className="form-section">
+            <label className="form-label">
+              Category <span className="required">*</span>
+            </label>
+            <div className="category-grid">
+              {currentCategories.map(category => (
+                <div 
+                  key={category.id}
+                  className={`category-card ${selectedCategory === category.id ? 'selected' : ''}`}
+                  onClick={() => setSelectedCategory(category.id)}
+                >
+                  <div 
+                    className="category-icon-wrapper"
+                    style={{ backgroundColor: category.color + '20' }}
+                  >
+                    <category.icon 
+                      className="category-icon" 
+                      style={{ color: category.color }}
+                    />
+                  </div>
+                  <span className="category-label">{category.label}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Amount Input with Icon */}
+          <div className="form-section">
+            <label className="form-label">
+              Amount <span className="required">*</span>
+            </label>
+            <div className="input-wrapper">
+              <span className="input-icon currency-icon">KSH</span>
+              <input
+                type="number"
+                className="modern-input amount-input"
+                placeholder="0.00"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                step="0.01"
+                min="0"
+              />
+            </div>
+          </div>
+
+          {/* Date Input with proper wrapper */}
+          <div className="form-section">
+            <label className="form-label">Date</label>
+            <div className="input-wrapper">
+              <input
+                type="date"
+                className="modern-input date-input"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+              />
+            </div>
+          </div>
+
+          {/* Description Input with Icon */}
+          <div className="form-section">
+            <label className="form-label">
+              Description <span className="optional">(Optional)</span>
+            </label>
+            <div className="input-wrapper textarea-wrapper">
+              <FileTextIcon className="input-icon textarea-icon" />
+              <textarea
+                className="modern-textarea"
+                placeholder="Add a note about this transaction..."
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                rows={3}
+              />
+            </div>
+          </div>
+
+          {/* Submit Button */}
+          <button 
+            className={`modern-submit-btn ${(!selectedCategory || !amount) ? 'disabled' : ''}`}
+            onClick={handleSubmit}
+            disabled={!selectedCategory || !amount || isSubmitting}
+          >
+            {isSubmitting ? (
+              <>
+                <div className="loading-spinner"></div>
+                <span>Adding Transaction...</span>
+              </>
+            ) : (
+              <>
+                <PlusIcon className="submit-icon" />
+                <span>Add Transaction</span>
+              </>
+            )}
+          </button>
+        </div>
+
+        {/* Preview Section (show only if category or amount selected) */}
+        {(selectedCategory || amount) && (
+          <div className="preview-section">
+            <h3 className="preview-title">Preview</h3>
+            <div className="preview-card">
+              <div className="preview-left">
+                {selectedCategoryData && (
+                  <div 
+                    className="preview-icon-wrapper"
+                    style={{ backgroundColor: selectedCategoryData.color + '20' }}
+                  >
+                    <selectedCategoryData.icon 
+                      className="preview-icon"
+                      style={{ color: selectedCategoryData.color }}
+                    />
+                  </div>
+                )}
+                <div className="preview-details">
+                  <div className="preview-category">
+                    {selectedCategoryData?.label || 'Select Category'}
+                  </div>
+                  <div className="preview-description">
+                    {description || 'No description'}
+                  </div>
+                </div>
+              </div>
+              <div className={`preview-amount ${transactionType}`}>
+                {transactionType === 'expense' ? '-' : '+'}KSH {amount || '0.00'}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="dashboard-main">

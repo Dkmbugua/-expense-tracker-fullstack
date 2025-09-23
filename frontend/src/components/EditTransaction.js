@@ -13,24 +13,27 @@ const EditTransaction = ({ transaction, onClose, onTransactionUpdate }) => {
       return;
     }
 
-    const token = localStorage.getItem("token");
+    const token = localStorage.getItem("access_token");
     const updatedTransaction = { category, amount: parseFloat(amount), description };
 
     try {
-      const endpoint =
-      transaction.type === "expenses" ? "expenses" : "income"; // ✅ Ensure correct pluralization
+      const endpoint = transaction.type === "expense" ? "expenses" : "income";
 
-      await axios.put(
-       `http://127.0.0.1:5000/api/${endpoint}/${transaction.id}`,
-       updatedTransaction,
-       { headers: { Authorization: `Bearer ${token}` } }
-);
+      const response = await axios.put(
+        `http://127.0.0.1:5000/api/${endpoint}/${transaction.id}`,
+        updatedTransaction,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
 
-      // ✅ Update transaction in Dashboard without refreshing
+      console.log("Update response:", response.data);
+
+      // Update transaction in Dashboard without refreshing
       onTransactionUpdate(transaction.id, updatedTransaction, transaction.type);
       onClose(); // Close modal
+      alert("Transaction updated successfully!");
     } catch (error) {
       console.error("Error updating transaction:", error);
+      alert("Failed to update transaction. Please try again.");
     }
   };
 

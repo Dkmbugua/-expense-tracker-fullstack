@@ -105,10 +105,18 @@ export const setupAxiosInterceptors = () => {
 };
 
 // Initialize authentication
-export const initializeAuth = () => {
+export const initializeAuth = async () => {
   const token = getAccessToken();
   if (token) {
-    axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+    // Test if token is valid by making a simple request
+    try {
+      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+      await axios.get(`${API_BASE_URL}/auth/verify`);
+    } catch (error) {
+      // If token is invalid, clear auth data
+      console.log('Token invalid, clearing auth data');
+      clearAuthData();
+    }
   }
   setupAxiosInterceptors();
 };

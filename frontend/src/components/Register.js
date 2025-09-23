@@ -1,21 +1,31 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { FaEye, FaEyeSlash, FaUser, FaEnvelope, FaLock, FaCheckCircle, FaExclamationTriangle } from "react-icons/fa";
+import { FaUser, FaEnvelope, FaLock } from "react-icons/fa";
 import { registerUser } from "../api/api";
+import AuthLayout from "./shared/AuthLayout";
+import FormField from "./shared/FormField";
+import useAuthForm from "../hooks/useAuthForm";
 import "./Login.css";
 
 const Register = () => {
-  const [formData, setFormData] = useState({
+  const {
+    formData,
+    setFormData,
+    message,
+    messageType,
+    isLoading,
+    setIsLoading,
+    handleInputChange: baseHandleInputChange,
+    showMessage
+  } = useAuthForm({
     username: "",
     email: "",
     password: "",
     confirmPassword: ""
   });
+
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [message, setMessage] = useState("");
-  const [messageType, setMessageType] = useState(""); // success, error, info
-  const [isLoading, setIsLoading] = useState(false);
   const [passwordValidation, setPasswordValidation] = useState({
     length: false,
     uppercase: false,
@@ -24,19 +34,6 @@ const Register = () => {
     special: false
   });
   const navigate = useNavigate();
-
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
-
-    // Real-time password validation
-    if (name === 'password') {
-      validatePassword(value);
-    }
-  };
 
   const validatePassword = (password) => {
     setPasswordValidation({
@@ -48,13 +45,13 @@ const Register = () => {
     });
   };
 
-  const showMessage = (text, type) => {
-    setMessage(text);
-    setMessageType(type);
-    setTimeout(() => {
-      setMessage("");
-      setMessageType("");
-    }, 5000);
+  const handleInputChange = (e) => {
+    baseHandleInputChange(e);
+    
+    // Real-time password validation
+    if (e.target.name === 'password') {
+      validatePassword(e.target.value);
+    }
   };
 
   const handleRegister = async (e) => {
@@ -123,159 +120,121 @@ const Register = () => {
   const passwordStrength = getPasswordStrength();
 
   return (
-    <div className="register-wrapper">
-      <div className="register-container">
-        <div className="register-header">
-          <h2>Create Account</h2>
-          <p>Join us to start tracking your expenses</p>
-        </div>
+    <AuthLayout
+      title="Create Account"
+      subtitle="Join us to start tracking your expenses"
+      icon={FaUser}
+      message={message}
+      messageType={messageType}
+      footerContent={
+        <p>Already have an account? <a href="/login">Sign In</a></p>
+      }
+    >
+      <form onSubmit={handleRegister} className="login-form">
+        <FormField
+          label="Username"
+          id="username"
+          name="username"
+          placeholder="Enter username"
+          value={formData.username}
+          onChange={handleInputChange}
+          required
+          minLength={3}
+          maxLength={50}
+          icon={FaUser}
+        />
 
-        {message && (
-          <div className={`message ${messageType}`}>
-            {messageType === "success" && <FaCheckCircle />}
-            {messageType === "error" && <FaExclamationTriangle />}
-            {message}
-          </div>
-        )}
+        <FormField
+          label="Email Address"
+          id="email"
+          name="email"
+          type="email"
+          placeholder="Enter email address"
+          value={formData.email}
+          onChange={handleInputChange}
+          required
+          icon={FaEnvelope}
+        />
 
-        <form onSubmit={handleRegister} className="register-form">
-          <div className="form-group">
-            <label htmlFor="username">Username</label>
-            <div className="input-wrapper">
-              <FaUser className="input-icon" />
-              <input
-                type="text"
-                id="username"
-                name="username"
-                placeholder="Enter username"
-                value={formData.username}
-                onChange={handleInputChange}
-                required
-                minLength={3}
-                maxLength={50}
-              />
-            </div>
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="email">Email Address</label>
-            <div className="input-wrapper">
-              <FaEnvelope className="input-icon" />
-              <input
-                type="email"
-                id="email"
-                name="email"
-                placeholder="Enter email address"
-                value={formData.email}
-                onChange={handleInputChange}
-                required
-              />
-            </div>
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="password">Password</label>
-            <div className="input-wrapper">
-              <FaLock className="input-icon" />
-              <input
-                type={showPassword ? "text" : "password"}
-                id="password"
-                name="password"
-                placeholder="Enter password"
-                value={formData.password}
-                onChange={handleInputChange}
-                required
-              />
-              <button
-                type="button"
-                className="toggle-password"
-                onClick={() => setShowPassword(!showPassword)}
-                tabIndex={-1}
-              >
-                {showPassword ? <FaEyeSlash /> : <FaEye />}
-              </button>
-            </div>
-            
-            {formData.password && (
-              <div className="password-strength">
-                <div className="strength-indicator">
-                  <div className={`strength-bar ${passwordStrength.class}`}></div>
-                  <span className={`strength-text ${passwordStrength.class}`}>
-                    {passwordStrength.text}
-                  </span>
-                </div>
+        <FormField
+          label="Password"
+          id="password"
+          name="password"
+          placeholder="Enter password"
+          value={formData.password}
+          onChange={handleInputChange}
+          required
+          icon={FaLock}
+          hasPasswordToggle={true}
+          showPassword={showPassword}
+          onTogglePassword={() => setShowPassword(!showPassword)}
+        >
+          {formData.password && (
+            <div className="password-strength">
+              <div className="strength-indicator">
+                <div className={`strength-bar ${passwordStrength.class}`}></div>
+                <span className={`strength-text ${passwordStrength.class}`}>
+                  {passwordStrength.text}
+                </span>
               </div>
-            )}
-
-            {formData.password && (
-              <div className="password-requirements">
-                <div className={passwordValidation.length ? "valid" : "invalid"}>
-                  ✓ At least 8 characters
-                </div>
-                <div className={passwordValidation.uppercase ? "valid" : "invalid"}>
-                  ✓ One uppercase letter
-                </div>
-                <div className={passwordValidation.lowercase ? "valid" : "invalid"}>
-                  ✓ One lowercase letter
-                </div>
-                <div className={passwordValidation.number ? "valid" : "invalid"}>
-                  ✓ One number
-                </div>
-                <div className={passwordValidation.special ? "valid" : "invalid"}>
-                  ✓ One special character
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="confirmPassword">Confirm Password</label>
-            <div className="input-wrapper">
-              <FaLock className="input-icon" />
-              <input
-                type={showConfirmPassword ? "text" : "password"}
-                id="confirmPassword"
-                name="confirmPassword"
-                placeholder="Confirm password"
-                value={formData.confirmPassword}
-                onChange={handleInputChange}
-                required
-              />
-              <button
-                type="button"
-                className="toggle-password"
-                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                tabIndex={-1}
-              >
-                {showConfirmPassword ? <FaEyeSlash /> : <FaEye />}
-              </button>
             </div>
-            {formData.confirmPassword && formData.password !== formData.confirmPassword && (
-              <div className="password-mismatch">Passwords do not match</div>
-            )}
-          </div>
+          )}
 
-          <button 
-            type="submit" 
-            className="register-button" 
-            disabled={isLoading || !Object.values(passwordValidation).every(Boolean)}
-          >
-            {isLoading ? (
-              <>
-                <div className="spinner"></div>
-                Creating Account...
-              </>
-            ) : (
-              "Create Account"
-            )}
-          </button>
-        </form>
+          {formData.password && (
+            <div className="password-requirements">
+              <div className={passwordValidation.length ? "valid" : "invalid"}>
+                ✓ At least 8 characters
+              </div>
+              <div className={passwordValidation.uppercase ? "valid" : "invalid"}>
+                ✓ One uppercase letter
+              </div>
+              <div className={passwordValidation.lowercase ? "valid" : "invalid"}>
+                ✓ One lowercase letter
+              </div>
+              <div className={passwordValidation.number ? "valid" : "invalid"}>
+                ✓ One number
+              </div>
+              <div className={passwordValidation.special ? "valid" : "invalid"}>
+                ✓ One special character
+              </div>
+            </div>
+          )}
+        </FormField>
 
-        <div className="login-link">
-          <p>Already have an account? <a href="/login">Sign In</a></p>
-        </div>
-      </div>
-    </div>
+        <FormField
+          label="Confirm Password"
+          id="confirmPassword"
+          name="confirmPassword"
+          placeholder="Confirm password"
+          value={formData.confirmPassword}
+          onChange={handleInputChange}
+          required
+          icon={FaLock}
+          hasPasswordToggle={true}
+          showPassword={showConfirmPassword}
+          onTogglePassword={() => setShowConfirmPassword(!showConfirmPassword)}
+        >
+          {formData.confirmPassword && formData.password !== formData.confirmPassword && (
+            <div className="password-mismatch">Passwords do not match</div>
+          )}
+        </FormField>
+
+        <button 
+          type="submit" 
+          className="login-button" 
+          disabled={isLoading || !Object.values(passwordValidation).every(Boolean)}
+        >
+          {isLoading ? (
+            <>
+              <div className="spinner"></div>
+              Creating Account...
+            </>
+          ) : (
+            "Create Account"
+          )}
+        </button>
+      </form>
+    </AuthLayout>
   );
 };
 

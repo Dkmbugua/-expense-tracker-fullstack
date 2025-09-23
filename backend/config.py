@@ -33,3 +33,7 @@ class Config:
     # Rate limiting
     RATELIMIT_DEFAULT = "200 per day;50 per hour;1 per second"
     RATELIMIT_STORAGE_URL = "memory://"
+    
+    # Ollama configuration
+    OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "llama3.2:3b")
+    OLLAMA_BASE_URL = os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434")

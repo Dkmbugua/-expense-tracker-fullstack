@@ -1,48 +1,55 @@
 # File: app/services/ai_service.py
 import os
-import random
-import spacy
-import pickle
 import base64
 import io
 import matplotlib.pyplot as plt
 from flask import jsonify
 from sqlalchemy import func, and_
 from app.db import db
-import numpy as np
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.metrics.pairwise import cosine_similarity
-import joblib
 from datetime import datetime, timedelta
-from app.models.expenses import Expense  # ✅ Ensure correct import
-from app.models.income import Income  # ✅ Ensure correct import
-from app.models.user import User  # ✅ Ensure correct import
-from app.models.budget_goal import BudgetGoal  # ✅ Ensure correct import
+from app.models.expenses import Expense
+from app.models.income import Income
+from app.models.user import User
+from app.models.budget_goal import BudgetGoal
+from app.services.ollama_service import OllamaService
 
-# ✅ Load Trained AI Model
-nlp = spacy.load("chatbot_model")
+# Initialize Ollama service
+ollama_service = OllamaService()
 
-# ✅ Load Responses Mapping
-with open("responses.pkl", "rb") as file:
-    responses = pickle.load(file)
+def chatbot_response(user_input, user_id=None):
+    """Fetch chatbot response based on user input using Ollama"""
+    financial_context = None
+    
+    # If user is authenticated, include their financial context
+    if user_id:
+        user = User.query.get(user_id)
+        if user:
+            # Get basic financial data for context
+            expenses = Expense.query.filter_by(user_id=user_id).all()
+            incomes = Income.query.filter_by(user_id=user_id).all()
+            
+            total_income = sum(inc.amount for inc in incomes)
+            total_expenses = sum(exp.amount for exp in expenses)
+            
+            category_spend = {}
+            for exp in expenses:
+                category_spend[exp.category] = category_spend.get(exp.category, 0) + exp.amount
+            
+            financial_context = {
+                "user_name": user.username,
+                "total_income": total_income,
+                "total_expenses": total_expenses,
+                "savings": total_income - total_expenses,
+                "categories": category_spend
+            }
+    
+    return ollama_service.chat_response(user_input, financial_context)
 
-def chatbot_response(user_input):
-    """Fetch chatbot response based on user input"""
-    doc = nlp(user_input)
-    predicted_intent = max(doc.cats, key=doc.cats.get)
-
-    for intent in responses:
-        if intent["tag"] == predicted_intent:
-            return random.choice(intent["responses"])
-
-    return "I don't have an answer for that."
-
-# ✅ Financial Analysis Function
-def analyze_spending(user_id, timeframe="monthly"):
-    """Analyze user spending trends for a given timeframe"""
+def analyze_spending(user_id, timeframe="monthly", ai_prompt=None):
+    """Analyze user spending trends for a given timeframe with AI insights"""
     now = datetime.utcnow()
     timeframes = {
-        "daily": now.replace(hour=0, minute=0, second=0, microsecond=0),
+        "daily": now - timedelta(days=1),
         "weekly": now - timedelta(days=7),
         "monthly": now - timedelta(days=30),
     }
@@ -56,8 +63,9 @@ def analyze_spending(user_id, timeframe="monthly"):
 
     if not expenses and not incomes:
         return {
-            "greeting": f"Hello {user_name} 👋, no transactions found for {timeframe}.",
-            "chart": None
+            "greeting": f"Hello {user_name}, no transactions found for {timeframe}.",
+            "chart": None,
+            "ai_insights": None
         }
 
     total_spent = sum(exp.amount for exp in expenses)
@@ -68,13 +76,12 @@ def analyze_spending(user_id, timeframe="monthly"):
     for exp in expenses:
         category_spend[exp.category] = category_spend.get(exp.category, 0) + exp.amount
 
-    # ✅ FIX: Ensure `category_spend` always has at least one entry
     if not category_spend:
-        category_spend = {"No transactions": 1}
+        category_spend = {"No transactions": 0}
 
-    top_category = max(category_spend, key=category_spend.get)
+    top_category = max(category_spend, key=category_spend.get) if category_spend else "None"
 
-    # ✅ Generate Expense Breakdown Chart
+    # Generate Expense Breakdown Chart
     img = io.BytesIO()
     plt.figure(figsize=(8, 4))
     plt.bar(category_spend.keys(), category_spend.values(), color='blue')
@@ -88,19 +95,37 @@ def analyze_spending(user_id, timeframe="monthly"):
     encoded_img = base64.b64encode(img.getvalue()).decode('utf-8')
     plt.close()
 
+    # Prepare data for AI analysis
+    spending_data = {
+        "total_income": total_earned,
+        "total_expenses": total_spent,
+        "savings": savings,
+        "categories": category_spend,
+        "timeframe": timeframe,
+        "top_category": top_category
+    }
+    
+    # Get AI insights
+    try:
+        ai_analysis = ollama_service.analyze_spending_with_ai(spending_data)
+        ai_insights_text = ai_analysis.get("analysis", "AI insights not available at the moment.")
+    except Exception as e:
+        print(f"Error generating AI insights: {e}")
+        ai_insights_text = f"AI analysis is temporarily unavailable. Here's a basic overview: You've spent KSH {total_spent:,.2f} and earned KSH {total_earned:,.2f} this {timeframe}."
+
     return {
-        "greeting": f"Hello {user_name} 👋, here's your financial breakdown:",
+        "greeting": f"Hello {user_name}, here's your financial breakdown:",
         "total_income": total_earned,
         "total_expenses": total_spent,
         "savings": savings,
         "top_category": top_category,
-        "chart": f"data:image/png;base64,{encoded_img}"
+        "chart": f"data:image/png;base64,{encoded_img}",
+        "ai_insights": ai_insights_text,
+        "categories": category_spend
     }
 
-
-# ✅ Budgeting Assistant Function
 def generate_budget_plan(user_id):
-    """Generate budget recommendations using the 50/30/20 rule"""
+    """Generate budget recommendations using AI-powered analysis"""
     user = User.query.get(user_id)
     user_name = user.username if user else "User"
 
@@ -113,26 +138,43 @@ def generate_budget_plan(user_id):
     savings = total_income - total_expenses
 
     if total_income == 0:
-        return jsonify({"message": "No income found! Please add income data."})
+        return {"message": "No income found! Please add income data."}
 
-    # Apply the 50/30/20 Rule
-    needs_budget = total_income * 0.50  # Essentials like rent, food, bills
-    wants_budget = total_income * 0.30  # Entertainment, shopping
-    savings_budget = total_income * 0.20  # Savings and investments
+    # Get expense breakdown by category
+    category_expenses = {}
+    for exp in expenses:
+        category_expenses[exp.category] = category_expenses.get(exp.category, 0) + exp.amount
+
+    # Get latest budget goal if exists
+    latest_goal = BudgetGoal.query.filter_by(user_id=user_id).order_by(BudgetGoal.id.desc()).first()
+    savings_goal = latest_goal.amount if latest_goal else None
+
+    # Get AI recommendations
+    ai_recommendations = ollama_service.generate_budget_recommendations(
+        income=total_income,
+        expenses=category_expenses,
+        savings_goal=savings_goal
+    )
+
+    # Basic 50/30/20 calculation for comparison
+    needs_budget = total_income * 0.50
+    wants_budget = total_income * 0.30
+    savings_budget = total_income * 0.20
 
     return {
-        "greeting": f"Hello {user_name} 👋, here's your personalized budget plan:",
+        "greeting": f"Hello {user_name}, here's your personalized budget plan:",
         "total_income": total_income,
         "total_expenses": total_expenses,
-        "savings": savings,
+        "current_savings": savings,
         "budget_plan": {
             "Needs (50%)": needs_budget,
             "Wants (30%)": wants_budget,
             "Savings (20%)": savings_budget
-        }
+        },
+        "ai_recommendations": ai_recommendations.get("recommendations", ""),
+        "expense_breakdown": category_expenses
     }
 
-# ✅ Set Budget Goal
 def set_budget_goal(user_id, amount, description, month, year):
     """Save a user's budget goal for a specific month."""
     user = User.query.get(user_id)
@@ -149,8 +191,6 @@ def set_budget_goal(user_id, amount, description, month, year):
         db.session.rollback()
         return jsonify({"error": f"Database error: {str(e)}"}), 500
 
-
-# ✅ Get Budget Goal
 def get_budget_goal(user_id, month, year):
     """Retrieve user's budget goal for a specific month."""
     goal = BudgetGoal.query.filter_by(user_id=user_id, month=month, year=year).first()
@@ -164,7 +204,6 @@ def get_budget_goal(user_id, month, year):
         "year": goal.year
     }
 
-# ✅ Track Budget Progress
 def track_budget_progress(user_id):
     """Check how much of the budget goal has been reached."""
     goal = BudgetGoal.query.filter_by(user_id=user_id).order_by(BudgetGoal.id.desc()).first()
@@ -181,3 +220,7 @@ def track_budget_progress(user_id):
         "current_savings": total_income,
         "progress": round(progress_percentage, 2)
     }
+
+def categorize_transaction(description, amount):
+    """Use AI to automatically categorize a transaction."""
+    return ollama_service.categorize_transaction(description, amount)

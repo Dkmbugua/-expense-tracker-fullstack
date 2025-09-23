@@ -34,7 +34,7 @@ const Navbar = () => {
   };
 
   const isActive = (path) => {
-    return location.pathname === path || (path === "/Dashboard" && location.pathname === "/dashboard");
+    return location.pathname === path;
   };
 
   return (
@@ -57,8 +57,8 @@ const Navbar = () => {
       {/* Navigation Links */}
       <div className={`navbar-links ${isMobileMenuOpen ? 'mobile-open' : ''}`}>
         <Link 
-          to="/Dashboard" 
-          className={`navbar-link ${isActive("/Dashboard") ? 'active' : ''}`}
+          to="/dashboard" 
+          className={`navbar-link ${isActive("/dashboard") ? 'active' : ''}`}
           onClick={closeMobileMenu}
           aria-label="Go to Dashboard"
         >
@@ -67,8 +67,8 @@ const Navbar = () => {
         </Link>
         
         <Link 
-          to="/subscription" 
-          className={`navbar-link ${isActive("/subscription") ? 'active' : ''}`}
+          to="/Subscription" 
+          className={`navbar-link ${isActive("/Subscription") ? 'active' : ''}`}
           onClick={closeMobileMenu}
           aria-label="Go to Subscriptions"
         >

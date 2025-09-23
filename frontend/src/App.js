@@ -1,5 +1,5 @@
-import React, { useEffect } from "react";
-import { BrowserRouter as Router, Route, Routes } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { BrowserRouter as Router, Route, Routes, Navigate } from "react-router-dom";
 import Dashboard from "./components/Dashboard";
 import Login from "./components/Login";
 import Register from "./components/Register";
@@ -11,19 +11,30 @@ import AiInsights from "./components/AiInsights";
 import Subscription from "./components/Subscription";
 import EditTransaction from "./components/EditTransaction";
 import ForgotPassword from "./components/ForgotPassword";
-import { initializeAuth } from "./utils/auth";
+import { initializeAuth, isAuthenticated } from "./utils/auth";
 
 function App() {
+  const [authInitialized, setAuthInitialized] = useState(false);
+  
   // Initialize authentication when app starts
   useEffect(() => {
-    initializeAuth();
+    const init = async () => {
+      await initializeAuth();
+      setAuthInitialized(true);
+    };
+    init();
   }, []);
+
+  // Show loading while auth is being initialized
+  if (!authInitialized) {
+    return <div>Loading...</div>;
+  }
 
   return (
     <Router>
       <Navbar />
       <Routes>
-        <Route path="/" element={<Login />} /> 
+        <Route path="/" element={isAuthenticated() ? <Navigate to="/dashboard" /> : <Navigate to="/login" />} /> 
         <Route path="/login" element={<Login />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/register" element={<Register />} />
